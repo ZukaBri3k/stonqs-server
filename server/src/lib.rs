@@ -9,7 +9,9 @@ mod devices;
 mod hosts;
 mod limiter;
 mod password;
+mod session;
 mod web;
+mod writes;
 
 use config::Config;
 use std::net::SocketAddr;
@@ -31,6 +33,9 @@ pub(crate) struct Server {
     limiter: limiter::Limiter,
     /// Password checks running at once.
     checks: tokio::sync::Semaphore,
+    /// Turns `true` when the server stops: an event stream never ends by itself, and a graceful
+    /// shutdown waits for every open connection.
+    stopping: tokio::sync::watch::Sender<bool>,
     hosts: hosts::Hosts,
 }
 
@@ -48,6 +53,7 @@ impl Server {
             devices,
             limiter: limiter::Limiter::default(),
             checks: tokio::sync::Semaphore::new(2),
+            stopping: tokio::sync::watch::Sender::new(false),
             hosts,
         })
     }
@@ -115,11 +121,13 @@ pub fn start(config: Config) -> Result<Running, StartError> {
     let thread = std::thread::spawn(move || {
         runtime.block_on(async move {
             let (all, _) = tokio::sync::watch::channel(());
+            let stopping = server.stopping.clone();
             let api = serve(api, api::router(server.clone(), Port::Api), all.subscribe());
             let web = web.map(|(web, root)| serve(web, web::router(server, &root), all.subscribe()));
             let api = tokio::spawn(api);
             let web = web.map(tokio::spawn);
             let _ = stopped.await;
+            stopping.send_replace(true);
             drop(all);
             let _ = api.await;
             if let Some(web) = web {

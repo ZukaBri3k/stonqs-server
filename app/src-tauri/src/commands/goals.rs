@@ -12,7 +12,7 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use sq_core::calc::{GoalProgress, LimitUsage};
 use sq_core::prelude::*;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Runtime, State};
 
 /// A goal with the names its ids stand for, so the list reads without a join.
 #[derive(Debug, Serialize)]
@@ -78,7 +78,7 @@ pub fn goals_list(state: State<AppState>, date: String) -> UiResult<Vec<GoalRow>
 }
 
 #[tauri::command]
-pub fn goal_save(app: AppHandle, state: State<AppState>, input: GoalInput) -> UiResult<Goal> {
+pub fn goal_save<R: Runtime>(app: AppHandle<R>, state: State<AppState>, input: GoalInput) -> UiResult<Goal> {
     let goal = {
         let store = state.store()?;
         let portfolio = state.portfolio()?.clone();
@@ -108,7 +108,7 @@ pub fn goal_save(app: AppHandle, state: State<AppState>, input: GoalInput) -> Ui
 }
 
 #[tauri::command]
-pub fn goal_delete(app: AppHandle, state: State<AppState>, id: String) -> UiResult<()> {
+pub fn goal_delete<R: Runtime>(app: AppHandle<R>, state: State<AppState>, id: String) -> UiResult<()> {
     state.store()?.delete_goal(&id)?;
     emit_changed(&app, "goals")
 }
@@ -129,7 +129,11 @@ pub fn limits_list(state: State<AppState>, date: String) -> UiResult<Vec<LimitUs
 }
 
 #[tauri::command]
-pub fn limit_save(app: AppHandle, state: State<AppState>, input: LimitInput) -> UiResult<ContributionLimit> {
+pub fn limit_save<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    input: LimitInput,
+) -> UiResult<ContributionLimit> {
     let limit = {
         let store = state.store()?;
         let mut limit = match &input.id {
@@ -156,7 +160,7 @@ pub fn limit_save(app: AppHandle, state: State<AppState>, input: LimitInput) -> 
 }
 
 #[tauri::command]
-pub fn limit_delete(app: AppHandle, state: State<AppState>, id: String) -> UiResult<()> {
+pub fn limit_delete<R: Runtime>(app: AppHandle<R>, state: State<AppState>, id: String) -> UiResult<()> {
     state.store()?.delete_limit(&id)?;
     emit_changed(&app, "goals")
 }

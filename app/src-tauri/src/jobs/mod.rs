@@ -17,7 +17,7 @@ use chrono::Utc;
 use sq_core::sources;
 use status::Outcome;
 use std::sync::atomic::Ordering;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 
 /// Quote source ids for the security form, the default first.
 #[tauri::command]
@@ -27,7 +27,11 @@ pub fn quote_providers(state: State<AppState>) -> Vec<String> {
 
 /// Starts a refresh unless one is already running.
 #[tauri::command]
-pub fn market_refresh(app: AppHandle, state: State<AppState>, mode: RefreshMode) -> UiResult<bool> {
+pub fn market_refresh<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    mode: RefreshMode,
+) -> UiResult<bool> {
     Ok(start(&app, &state, mode))
 }
 
@@ -44,7 +48,7 @@ pub fn refresh_status(state: State<AppState>) -> UiResult<RefreshStatus> {
 }
 
 /// Shared entry point for manual and startup refreshes.
-pub fn start(app: &AppHandle, state: &AppState, mode: RefreshMode) -> bool {
+pub fn start<R: Runtime>(app: &AppHandle<R>, state: &AppState, mode: RefreshMode) -> bool {
     // Sources not chosen yet: nobody to ask, and that is not a failure (ADR-0076).
     if !state.settings().map(|s| s.sources_configured).unwrap_or(false) {
         return false;
@@ -101,7 +105,7 @@ pub fn start(app: &AppHandle, state: &AppState, mode: RefreshMode) -> bool {
 
 /// Fetches what no refresh has fetched yet. Queued while a refresh runs: that one listed its
 /// instruments before this one existed.
-pub fn fetch_missing(app: &AppHandle, state: &AppState) {
+pub fn fetch_missing<R: Runtime>(app: &AppHandle<R>, state: &AppState) {
     if let Ok(mut status) = state.refresh()
         && status.running
     {
@@ -111,7 +115,7 @@ pub fn fetch_missing(app: &AppHandle, state: &AppState) {
     start(app, state, RefreshMode::Missing);
 }
 
-fn finish(app: &AppHandle, db_path: &std::path::Path, mode: RefreshMode, outcome: Outcome) {
+fn finish<R: Runtime>(app: &AppHandle<R>, db_path: &std::path::Path, mode: RefreshMode, outcome: Outcome) {
     let Outcome {
         fetched,
         failed,
@@ -178,7 +182,7 @@ fn finish(app: &AppHandle, db_path: &std::path::Path, mode: RefreshMode, outcome
     }
 }
 
-fn report(app: &AppHandle, progress: Progress) {
+fn report<R: Runtime>(app: &AppHandle<R>, progress: Progress) {
     if let Some(state) = app.try_state::<AppState>()
         && let Ok(mut status) = state.refresh()
     {
@@ -205,7 +209,7 @@ fn report(app: &AppHandle, progress: Progress) {
     let _ = app.emit("market:progress", progress);
 }
 
-fn cancelled(app: &AppHandle) -> bool {
+fn cancelled<R: Runtime>(app: &AppHandle<R>) -> bool {
     app.try_state::<AppState>()
         .map(|state| state.cancel_refresh.load(Ordering::Relaxed))
         .unwrap_or(false)

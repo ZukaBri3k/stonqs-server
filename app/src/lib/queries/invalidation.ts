@@ -119,6 +119,14 @@ export const affects: Record<DataChangeKind, QueryKey[]> = {
   ],
   taxonomies: TREES,
   targets: [keys.targets(), keys.rebalance(), keys.allocation()],
+  // Another device's settings (ADR-1003): the copy here is stale, and saving it would undo theirs.
+  settings: [
+    keys.settings(),
+    keys.periodSettings(),
+    keys.periods(),
+    keys.marketSources(),
+    keys.marketCustom(),
+  ],
   // A scope narrows the point of view, so every computed number moves; stored lists do not.
   scope: [keys.scope(), ...REPORTS],
 };

@@ -3,7 +3,7 @@
 #[path = "../support/mod.rs"]
 mod support;
 
-use support::{Client, Folder, start};
+use support::{Client, Folder, logged_in, start};
 
 #[test]
 fn the_version_is_answered_without_a_login() {
@@ -90,12 +90,6 @@ fn guessing_is_slowed_down_after_five_failures() {
     );
 }
 
-fn logged_in(server: &sq_server::Running) -> Client {
-    let mut client = Client::to(server.api_addr());
-    assert_eq!(client.login(support::PASSWORD).status, 200);
-    client
-}
-
 #[test]
 fn each_device_stays_on_the_profile_it_chose() {
     let data = Folder::new("profiles");
@@ -122,22 +116,6 @@ fn opening_a_profile_that_does_not_exist_is_an_error() {
     let server = start(&data.0);
     let answer = logged_in(&server).command("profile_open", serde_json::json!({ "id": "nope" }));
     assert_eq!(answer.json()["err"]["code"], "not_found");
-}
-
-#[test]
-fn a_write_is_named_and_refused_in_this_step() {
-    let data = Folder::new("write");
-    let server = start(&data.0);
-    let answer = logged_in(&server).command("account_delete", serde_json::json!({ "id": "x" }));
-    assert_eq!(answer.status, 200, "a screen gets an error it can show");
-    let err = &answer.json()["err"];
-    assert_eq!(err["code"], "internal");
-    assert!(
-        err["message"]
-            .as_str()
-            .unwrap()
-            .contains("not available on a server")
-    );
 }
 
 #[test]

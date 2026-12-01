@@ -5,7 +5,7 @@ use serde::Deserialize;
 use sq_core::market::Listing;
 use sq_core::model::is_isin;
 use sq_core::prelude::*;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Runtime, State};
 
 const PROBE_LIMIT: usize = 8;
 
@@ -65,8 +65,8 @@ pub struct ListingChoice {
 }
 
 #[tauri::command]
-pub fn security_set_listing(
-    app: AppHandle,
+pub fn security_set_listing<R: Runtime>(
+    app: AppHandle<R>,
     state: State<AppState>,
     choice: ListingChoice,
 ) -> UiResult<Security> {

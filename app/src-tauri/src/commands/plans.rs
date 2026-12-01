@@ -13,7 +13,7 @@ use sq_core::calc::{
 use sq_core::market::DateRange;
 use sq_core::prelude::*;
 use std::collections::BTreeMap;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Runtime, State};
 
 /// A leg with the instrument named and its share worked out, so the list reads without a join.
 #[derive(Debug, Serialize)]
@@ -199,8 +199,8 @@ pub fn plan_due(state: State<AppState>, plan_id: String, as_of: Option<String>) 
 
 /// Rows and the execution link in one command, so an occurrence is never half-written (ADR-0033).
 #[tauri::command]
-pub fn plan_commit(
-    app: AppHandle,
+pub fn plan_commit<R: Runtime>(
+    app: AppHandle<R>,
     state: State<AppState>,
     plan_id: String,
     date: String,
@@ -267,7 +267,11 @@ pub fn plan_projection(state: State<AppState>, months: u32) -> UiResult<PlanProj
 }
 
 #[tauri::command]
-pub fn plan_save(app: AppHandle, state: State<AppState>, input: PlanInput) -> UiResult<InvestmentPlan> {
+pub fn plan_save<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    input: PlanInput,
+) -> UiResult<InvestmentPlan> {
     let portfolio_id = state.portfolio()?.id.clone();
     let amount = decimal(Some(&input.amount), "amount")?
         .ok_or_else(|| UiError::invalid("a plan needs a contribution amount"))?;
@@ -309,7 +313,7 @@ pub fn plan_save(app: AppHandle, state: State<AppState>, input: PlanInput) -> Ui
 }
 
 #[tauri::command]
-pub fn plan_delete(app: AppHandle, state: State<AppState>, id: String) -> UiResult<()> {
+pub fn plan_delete<R: Runtime>(app: AppHandle<R>, state: State<AppState>, id: String) -> UiResult<()> {
     state.store()?.delete_plan(&id)?;
     emit_changed(&app, "plans")
 }

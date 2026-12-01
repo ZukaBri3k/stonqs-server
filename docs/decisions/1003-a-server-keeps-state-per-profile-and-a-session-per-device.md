@@ -41,7 +41,9 @@ refresh is going (`market:progress`) through Tauri events, which reach no remote
 ## Consequences
 
 - The frontend's `ui` blob in `settings.json` holds both shared fields (dashboards) and device
-  fields (theme); it is split, and the host reads the device half from the session.
+  fields (theme). The file is not split: the server lays the device's theme and language over
+  what a command reads and takes them out of what it stores, so upstream's settings stay as
+  they are.
 - On the desktop alone nothing changes: one device is one session.
 - An unlocked profile on a compromised server is readable until the server restarts; that is the
   cost of the nightly refresh.

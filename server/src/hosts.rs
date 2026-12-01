@@ -9,18 +9,67 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tauri::test::MockRuntime;
-use tauri::{App, AppHandle, Manager, State};
+use tauri::{App, AppHandle, Listener, Manager, State};
+use tokio::sync::broadcast;
+
+/// What the host announced, as the window would have heard it: the event's name and its JSON.
+#[derive(Debug, Clone)]
+pub(crate) struct Event {
+    pub name: &'static str,
+    pub payload: String,
+}
+
+/// The events a window listens to (`lib/api/events.ts`).
+const EVENTS: [&str; 2] = ["data:changed", "market:progress"];
+
+const SCOPE_CHANGED: &str = r#"{"scope":"scope"}"#;
+
+/// Every `DataChangeKind` (`app/src/lib/types/primitives.ts`): what a device that missed events is
+/// told, so it refetches everything rather than trusts what it holds.
+pub(crate) const EVERYTHING: [&str; 15] = [
+    "accounts",
+    "assets",
+    "ai_chats",
+    "alerts",
+    "goals",
+    "plans",
+    "portfolio",
+    "quotes",
+    "scope",
+    "securities",
+    "settings",
+    "targets",
+    "taxonomies",
+    "transactions",
+    "watchlists",
+];
 
 pub(crate) struct Host {
     /// Never used again, only kept alive: the app owns what the handle reaches, and it is not
     /// `Sync`, where the handle is.
     _app: Mutex<App<MockRuntime>>,
     handle: AppHandle<MockRuntime>,
+    /// One command at a time: the device's own state is put in the host for each (`session.rs`).
+    turn: Mutex<()>,
+    events: broadcast::Sender<Event>,
 }
 
 impl Host {
+    pub(crate) fn handle(&self) -> &AppHandle<MockRuntime> {
+        &self.handle
+    }
+
     pub(crate) fn state(&self) -> State<'_, AppState> {
         self.handle.state::<AppState>()
+    }
+
+    pub(crate) fn turn(&self) -> std::sync::MutexGuard<'_, ()> {
+        self.turn.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// Every device on the profile gets what any device's command announced (ADR-1003).
+    pub(crate) fn subscribe(&self) -> broadcast::Receiver<Event> {
+        self.events.subscribe()
     }
 }
 
@@ -53,6 +102,13 @@ impl Hosts {
         Ok(self.registry.ensure("Default")?.id)
     }
 
+    /// The profile a device is on and its host.
+    pub(crate) fn for_device(&self, device: &crate::devices::Device) -> UiResult<(String, Arc<Host>)> {
+        let profile = self.profile_for(device.profile.as_deref())?;
+        let host = self.get(&profile)?;
+        Ok((profile, host))
+    }
+
     /// Opened on first use and kept: opening runs migrations and reads the vault, once.
     pub(crate) fn get(&self, profile: &str) -> UiResult<Arc<Host>> {
         let mut open = self.open.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -62,9 +118,26 @@ impl Hosts {
         let app = tauri::test::mock_app();
         app.manage(AppState::at(&self.dir)?);
         app.state::<AppState>().open_profile(profile)?;
+        // A device that falls this far behind misses old progress, not the next change.
+        let (events, _) = broadcast::channel(256);
+        for name in EVENTS {
+            let events = events.clone();
+            app.listen_any(name, move |event| {
+                // A filter is a device's own; the device that set it refetches by itself.
+                if event.payload() == SCOPE_CHANGED {
+                    return;
+                }
+                let _ = events.send(Event {
+                    name,
+                    payload: event.payload().to_string(),
+                });
+            });
+        }
         let host = Arc::new(Host {
             handle: app.handle().clone(),
             _app: Mutex::new(app),
+            turn: Mutex::new(()),
+            events,
         });
         open.insert(profile.to_string(), host.clone());
         Ok(host)

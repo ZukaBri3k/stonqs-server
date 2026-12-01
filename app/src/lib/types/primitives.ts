@@ -18,6 +18,8 @@ export type DataChangeKind =
   | "quotes"
   | "scope"
   | "securities"
+  /** Settings, the UI state, periods and sources: sent only by a Stonqs server, to the other devices. */
+  | "settings"
   | "targets"
   | "taxonomies"
   | "transactions"

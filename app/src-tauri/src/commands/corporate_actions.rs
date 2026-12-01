@@ -6,7 +6,7 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use sq_core::prelude::*;
 use std::str::FromStr;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Runtime, State};
 
 /// One action with the instrument named, so the list reads without a second query.
 #[derive(Debug, Serialize)]
@@ -56,8 +56,8 @@ pub fn corporate_actions_list(
 }
 
 #[tauri::command]
-pub fn corporate_action_save(
-    app: AppHandle,
+pub fn corporate_action_save<R: Runtime>(
+    app: AppHandle<R>,
     state: State<AppState>,
     input: CorporateActionInput,
 ) -> UiResult<CorporateAction> {
@@ -86,7 +86,11 @@ pub fn corporate_action_save(
 }
 
 #[tauri::command]
-pub fn corporate_action_delete(app: AppHandle, state: State<AppState>, id: String) -> UiResult<()> {
+pub fn corporate_action_delete<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    id: String,
+) -> UiResult<()> {
     state.store()?.delete_corporate_action(&id)?;
     emit_changed(&app, "securities")
 }

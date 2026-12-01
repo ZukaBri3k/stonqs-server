@@ -7,7 +7,7 @@ use crate::state::AppState;
 use serde::{Deserialize, Serialize};
 use sq_core::calc::{InstrumentMove, NearestLevel, alert_status, instrument_move, nearest_level};
 use sq_core::prelude::*;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Runtime, State};
 
 #[derive(Debug, Deserialize)]
 pub struct WatchlistInput {
@@ -34,7 +34,11 @@ pub fn watchlists_list(state: State<AppState>) -> UiResult<Vec<Watchlist>> {
 }
 
 #[tauri::command]
-pub fn watchlist_save(app: AppHandle, state: State<AppState>, input: WatchlistInput) -> UiResult<Watchlist> {
+pub fn watchlist_save<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    input: WatchlistInput,
+) -> UiResult<Watchlist> {
     let list = Watchlist {
         id: input.id.unwrap_or_else(sq_core::model::new_id),
         name: input.name.trim().to_string(),
@@ -46,7 +50,7 @@ pub fn watchlist_save(app: AppHandle, state: State<AppState>, input: WatchlistIn
 }
 
 #[tauri::command]
-pub fn watchlist_delete(app: AppHandle, state: State<AppState>, id: String) -> UiResult<()> {
+pub fn watchlist_delete<R: Runtime>(app: AppHandle<R>, state: State<AppState>, id: String) -> UiResult<()> {
     state.store()?.delete_watchlist(&id)?;
     emit_changed(&app, "watchlists")
 }
