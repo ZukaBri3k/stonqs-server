@@ -13,6 +13,7 @@
     "record:ipc": "VITE_RECORD_IPC=1 tauri dev --config src-tauri/tauri.dev.conf.json",
     "record:tour": "node scripts/record-tour.mjs",
     "build": "tsc --noEmit && vite build",
+    "build:web": "tsc --noEmit && VITE_SERVER=1 vite build --outDir dist-web",
     "i18n:extract": "lingui extract",
     "i18n:compile": "lingui compile",
     "preview": "vite preview",

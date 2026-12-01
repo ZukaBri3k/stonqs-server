@@ -5,6 +5,7 @@
 - `core/` — `sq-core`, library only: model, SQLite storage, quote/FX providers, calc. Never prints or logs; touches the filesystem only via a passed path.
 - `cli/` — `sq-cli` (`sqcli`), throwaway harness for the core. No `clap`, no deps beyond core.
 - `app/` — product. `app/src-tauri` = `sq-app` (Tauri host, the only crate that knows Tauri); `app/src` = Vite + React + TS.
+- `server/` — `sq-server`, this fork's self-hosted server (ADR-1001–1007): `sq-app`'s commands over HTTP via Tauri's mock runtime, routed by the browser host's `routes.rs`. Changes to upstream files stay minimal; fork ADRs are numbered from 1001. See `server/README.md`.
 
 Targets: desktop + iOS/Android from one codebase; only desktop is built, but everything is mobile-first. Browser is not a target (`libsqlite3-sys`, `ureq` don't build for wasm32).
 
@@ -22,12 +23,14 @@ cargo test -p sq-core --lib calc::xirr               # one module's unit tests
 cargo test -p sq-core --test phase3_import           # import suite (+ --release -- --ignored: timing)
 cd fuzz && cargo +nightly fuzz run parse_any -- -max_total_time=60
 cargo check -p sq-app                           # host only
+cargo test -p sq-server                         # server: config + HTTP end to end
 cargo run -p sq-cli -- demo | series | risk | benchmark | rebalance | networth | allocation [..] | import [file] [--resolve] [--commit]
 cargo run -p sq-cli -- lookup <ISIN> | listings <ISIN> EUR | quotes AAPL <from> <to> | rates USD EUR <from> <to>   # network
 
 cd app && pnpm install
 pnpm tauri dev | pnpm dev:app (separate app.stonqs.dev data) | pnpm tauri build
 pnpm build                                      # tsc --noEmit && vite build
+pnpm build:web                                  # the server's web app (VITE_SERVER) into dist-web
 pnpm test [--project pure|dom]                  # vitest
 pnpm dev:browser                                # app in a browser, real commands over a demo (?screen=<id>)
 pnpm e2e [--project webkit|webkit-ru|chromium]  # Playwright: every screen, 3 widths, axe

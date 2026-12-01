@@ -3803,6 +3803,10 @@ msgstr "Закрывается"
 msgid "Enter Full Screen"
 msgstr "Войти в полноэкранный режим"
 
+#: src/components/ServerGate.tsx
+msgid "Enter the password this Stonqs server was set up with."
+msgstr "Введите пароль, заданный при настройке этого сервера Stonqs."
+
 #: src/components/domain/ProfileLock.tsx
 msgid "Enter the password to open this profile."
 msgstr "Введите пароль, чтобы открыть этот профиль."
@@ -7179,6 +7183,7 @@ msgid "Part of what was sent that the provider served from its own cache, usuall
 msgstr "Часть отправленного, которую провайдер взял из своего кэша — обычно дешевле."
 
 #: src/components/domain/ProfileLock.tsx
+#: src/components/ServerGate.tsx
 #: src/screens/Import/FilePasswordDialog.tsx
 #: src/screens/Settings/ProfileSecurity.tsx
 #: src/screens/Settings/ProfilesPanel.tsx
@@ -8787,9 +8792,21 @@ msgstr "Показывает связь — не меняет ни одной ц
 msgid "Siblings in one category add up to more than a hundred percent — that cannot be saved."
 msgstr "Соседи по одной категории дают больше ста процентов — так сохранить нельзя."
 
+#: src/components/ServerGate.tsx
+msgid "Sign in"
+msgstr "Войти"
+
+#: src/components/ServerGate.tsx
+msgid "Sign in to your server"
+msgstr "Вход на ваш сервер"
+
 #: src/screens/Import/ParseSettings.tsx
 msgid "Sign of the amount"
 msgstr "Знак суммы"
+
+#: src/components/ServerGate.tsx
+msgid "Signing in…"
+msgstr "Вход…"
 
 #: src/screens/Alerts/index.tsx
 msgid "Simulate"
@@ -9212,6 +9229,7 @@ msgstr "Это не файл раскладки дашборда."
 msgid "That password did not open it. Try again."
 msgstr "Этот пароль не подошёл. Попробуйте ещё раз."
 
+#: src/components/ServerGate.tsx
 #: src/components/ui/Async.tsx
 msgid "That password is not right."
 msgstr "Пароль неверный."
@@ -9909,6 +9927,10 @@ msgstr "Счёт бумаг, на который попадают покупки
 msgid "The series is shorter than the {windowDays}-trading-day window — nothing to compute."
 msgstr "Ряд короче окна в {windowDays} торговых дней — считать нечего."
 
+#: src/components/ServerGate.tsx
+msgid "The server did not answer. Try again shortly."
+msgstr "Сервер не ответил. Попробуйте ещё раз чуть позже."
+
 #: src/screens/dashboard/widgets/metrics.tsx
 msgid "The share of closed trades that ended above their entry value. It says nothing about size: ten small wins and one large loss still read as 91%."
 msgstr "Доля закрытых сделок, вышедших выше стоимости входа. О размере не говорит ничего: десять мелких прибылей и один крупный убыток тоже прочитаются как 91%."
@@ -10193,6 +10215,10 @@ msgstr "Это самая новая опубликованная версия."
 msgid "this pace does not arrive"
 msgstr "такой темп не приведёт к цели"
 
+#: src/components/ServerGate.tsx
+msgid "This page is version {app} and the server is version {server}. Reload the page; if this stays, update the server."
+msgstr "Эта страница версии {app}, а сервер версии {server}. Перезагрузите страницу; если ничего не изменится, обновите сервер."
+
 #: src/screens/NetWorth/AssetFoot.tsx
 msgid "this payment never clears it"
 msgstr "при таком платеже долг не закроется"
@@ -10389,6 +10415,10 @@ msgstr "Сколько токенов стоил этот ответ"
 #: src/screens/Settings/ai/UsagePanel.tsx
 msgid "Tokens used"
 msgstr "Расход токенов"
+
+#: src/components/ServerGate.tsx
+msgid "Too many attempts. Wait a minute, then try again."
+msgstr "Слишком много попыток. Подождите минуту и попробуйте снова."
 
 #. placeholder {0}: password.length
 #: src/components/domain/PasswordDialog.tsx
@@ -10865,6 +10895,10 @@ msgstr "Версия"
 #: src/screens/Settings/UpdatesPanel.tsx
 msgid "Version {skipped} was skipped and is not offered again."
 msgstr "Версия {skipped} пропущена и больше не предлагается."
+
+#: src/components/ServerGate.tsx
+msgid "Versions do not match"
+msgstr "Версии не совпадают"
 
 #: src/components/domain/AiChatPanel.tsx
 msgid "Vibe"
