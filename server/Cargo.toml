@@ -1,0 +1,42 @@
+[package]
+name = "sq-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+publish = false
+description = "Self-hosted server: the Stonqs host's commands over HTTP, for the web and remote clients"
+
+[lib]
+name = "sq_server"
+path = "src/lib.rs"
+
+[[bin]]
+name = "sq-server"
+path = "src/main.rs"
+
+[dependencies]
+sq-app = { path = "../app/src-tauri" }
+# `test` is Tauri's mock runtime: a command takes a `State`, and a `State` exists only inside an
+# app. The mock app has no window and no webview; it only manages the `AppState` (ADR-1001).
+tauri = { workspace = true, features = ["test"] }
+axum.workspace = true
+tokio.workspace = true
+tower-http.workspace = true
+argon2.workspace = true
+getrandom.workspace = true
+sha2.workspace = true
+base64.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+workspace-hack = { version = "0.1", path = "../workspace-hack" }
+
+[dev-dependencies]
+ureq.workspace = true
+
+[lints]
+workspace = true

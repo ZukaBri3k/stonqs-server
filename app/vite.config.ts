@@ -57,7 +57,11 @@ const browserHost = process.env.VITE_BROWSER_HOST
   ? { "/__host": `http://127.0.0.1:${process.env.BROWSER_HOST_PORT ?? 1430}` }
   : undefined;
 
+// A Stonqs server checks it against its own (`/api/version`): page and server must be one build.
+const appVersion = JSON.parse(readFileSync("package.json", "utf8")).version as string;
+
 export default defineConfig({
+  define: { "import.meta.env.VITE_APP_VERSION": JSON.stringify(appVersion) },
   // Two kinds of test, kept apart by their file name rather than by a folder. `pure` is what
   // `lib/` computes before anything is rendered and stays in node — no DOM to slow it down and
   // nothing to mount. `dom` mounts a screen in jsdom against a host that is mocked at the IPC

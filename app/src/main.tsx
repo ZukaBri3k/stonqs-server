@@ -1,4 +1,4 @@
-import React from "react";
+import React, { type ReactNode } from "react";
 import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { i18n } from "@lingui/core";
@@ -24,25 +24,26 @@ const queryClient = new QueryClient({
 applyTheme("system");
 
 // In a plain browser the host is the Rust browser host over HTTP; connected before anything asks.
-const host = import.meta.env.VITE_BROWSER_HOST
-  ? import("./lib/api/browserHost").then((m) => m.connectBrowserHost())
-  : Promise.resolve();
+// Served by a Stonqs server (ADR-1001), a login or a version mismatch may stand in for the app.
+const host: Promise<ReactNode> = import.meta.env.VITE_BROWSER_HOST
+  ? import("./lib/api/browserHost").then((m) => m.connectBrowserHost()).then(() => null)
+  : import.meta.env.VITE_SERVER
+    ? import("./components/serverStart").then((m) => m.serverGate())
+    : Promise.resolve(null);
 
 // The OS language until the settings arrive; rendering waits for the catalog. `record:tour` opens its profile first.
 const ready = import.meta.env.VITE_RECORD_TOUR
   ? import("./lib/ipcTour").then((m) => m.prepareTour())
   : host.then(() => true);
 
-void Promise.all([ready, activateLocale(resolveLocale("system", null))]).then(([go]) => {
+void Promise.all([ready, activateLocale(resolveLocale("system", null)), host]).then(([go, , gate]) => {
   if (!go) return;
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
       <I18nProvider i18n={i18n}>
         <QueryClientProvider client={queryClient}>
           <ErrorBoundary>
-            <ShortcutsProvider>
-              <App />
-            </ShortcutsProvider>
+            <ShortcutsProvider>{gate ?? <App />}</ShortcutsProvider>
           </ErrorBoundary>
         </QueryClientProvider>
       </I18nProvider>

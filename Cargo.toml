@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["core", "cli", "app/src-tauri", "workspace-hack"]
+members = ["core", "cli", "app/src-tauri", "server", "workspace-hack"]
 # The example plugins' guests build for wasm32-wasip2, and a workspace resolves one set of
 # features for one target. Each is built by its own `build.sh`, not by `cargo build`.
 # `fuzz` is excluded for its own reason: cargo-fuzz builds with `-Z` flags that need nightly.
@@ -99,3 +99,12 @@ rand = { version = "0.10", default-features = false, features = ["std", "std_rng
 chacha20poly1305 = "0.10"
 zeroize = "1"
 base64 = "0.22"
+
+# The self-hosted server (ADR-1001). Tokio, hyper and tower are already in the graph through Tauri,
+# so axum adds the routing, the extractors and the SSE of step 2 for little more than itself.
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal"] }
+tower-http = { version = "0.6", features = ["fs", "set-header"] }
+# A device token comes from the OS, never from a seeded generator; only its digest is kept.
+getrandom = "0.3"
+sha2 = "0.10"

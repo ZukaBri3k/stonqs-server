@@ -3803,6 +3803,10 @@ msgstr "Ends on"
 msgid "Enter Full Screen"
 msgstr "Enter Full Screen"
 
+#: src/components/ServerGate.tsx
+msgid "Enter the password this Stonqs server was set up with."
+msgstr "Enter the password this Stonqs server was set up with."
+
 #: src/components/domain/ProfileLock.tsx
 msgid "Enter the password to open this profile."
 msgstr "Enter the password to open this profile."
@@ -7184,6 +7188,7 @@ msgid "Part of what was sent that the provider served from its own cache, usuall
 msgstr "Part of what was sent that the provider served from its own cache, usually cheaper."
 
 #: src/components/domain/ProfileLock.tsx
+#: src/components/ServerGate.tsx
 #: src/screens/Import/FilePasswordDialog.tsx
 #: src/screens/Settings/ProfileSecurity.tsx
 #: src/screens/Settings/ProfilesPanel.tsx
@@ -8792,9 +8797,21 @@ msgstr "Shows the relationship — it moves no figure and records no payment."
 msgid "Siblings in one category add up to more than a hundred percent — that cannot be saved."
 msgstr "Siblings in one category add up to more than a hundred percent — that cannot be saved."
 
+#: src/components/ServerGate.tsx
+msgid "Sign in"
+msgstr "Sign in"
+
+#: src/components/ServerGate.tsx
+msgid "Sign in to your server"
+msgstr "Sign in to your server"
+
 #: src/screens/Import/ParseSettings.tsx
 msgid "Sign of the amount"
 msgstr "Sign of the amount"
+
+#: src/components/ServerGate.tsx
+msgid "Signing in…"
+msgstr "Signing in…"
 
 #: src/screens/Alerts/index.tsx
 msgid "Simulate"
@@ -9217,6 +9234,7 @@ msgstr "That file is not a dashboard layout."
 msgid "That password did not open it. Try again."
 msgstr "That password did not open it. Try again."
 
+#: src/components/ServerGate.tsx
 #: src/components/ui/Async.tsx
 msgid "That password is not right."
 msgstr "That password is not right."
@@ -9914,6 +9932,10 @@ msgstr "The securities account the purchases land on; the money comes from its c
 msgid "The series is shorter than the {windowDays}-trading-day window — nothing to compute."
 msgstr "The series is shorter than the {windowDays}-trading-day window — nothing to compute."
 
+#: src/components/ServerGate.tsx
+msgid "The server did not answer. Try again shortly."
+msgstr "The server did not answer. Try again shortly."
+
 #: src/screens/dashboard/widgets/metrics.tsx
 msgid "The share of closed trades that ended above their entry value. It says nothing about size: ten small wins and one large loss still read as 91%."
 msgstr "The share of closed trades that ended above their entry value. It says nothing about size: ten small wins and one large loss still read as 91%."
@@ -10198,6 +10220,10 @@ msgstr "This is the newest published version."
 msgid "this pace does not arrive"
 msgstr "this pace does not arrive"
 
+#: src/components/ServerGate.tsx
+msgid "This page is version {app} and the server is version {server}. Reload the page; if this stays, update the server."
+msgstr "This page is version {app} and the server is version {server}. Reload the page; if this stays, update the server."
+
 #: src/screens/NetWorth/AssetFoot.tsx
 msgid "this payment never clears it"
 msgstr "this payment never clears it"
@@ -10394,6 +10420,10 @@ msgstr "Tokens this answer cost"
 #: src/screens/Settings/ai/UsagePanel.tsx
 msgid "Tokens used"
 msgstr "Tokens used"
+
+#: src/components/ServerGate.tsx
+msgid "Too many attempts. Wait a minute, then try again."
+msgstr "Too many attempts. Wait a minute, then try again."
 
 #. placeholder {0}: password.length
 #: src/components/domain/PasswordDialog.tsx
@@ -10870,6 +10900,10 @@ msgstr "Version"
 #: src/screens/Settings/UpdatesPanel.tsx
 msgid "Version {skipped} was skipped and is not offered again."
 msgstr "Version {skipped} was skipped and is not offered again."
+
+#: src/components/ServerGate.tsx
+msgid "Versions do not match"
+msgstr "Versions do not match"
 
 #: src/components/domain/AiChatPanel.tsx
 msgid "Vibe"
