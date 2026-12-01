@@ -150,3 +150,17 @@ New record: next free number, `NNNN-kebab-case-title.md`, the structure describe
 | [42](0042-a-provider-the-user-configures.md) | A provider the user configures | Accepted |
 | [69](0069-a-new-chat-starts-where-the-last-choice-left-off.md) | A new chat starts where the last choice left off | Accepted |
 | [89](0089-a-sale-of-shares-never-received-is-reported-and-bridged.md) | A sale of shares never received is reported and bridged, not fatal | Accepted |
+
+## Self-hosted server (this fork)
+
+Numbered from 1001 so they never collide with upstream's records.
+
+| # | Decision | Status |
+|---|---|---|
+| [1001](1001-a-server-is-the-host-answered-over-http.md) | A server is the host, answered over HTTP | Proposed |
+| [1002](1002-a-server-is-reached-with-one-password-and-a-token-per-device.md) | A server is reached with one password and a token per device | Proposed |
+| [1003](1003-a-server-keeps-state-per-profile-and-a-session-per-device.md) | A server keeps state per profile and a session per device | Proposed |
+| [1004](1004-a-file-crosses-as-bytes.md) | A file crosses as bytes | Proposed |
+| [1005](1005-plugins-are-off-on-a-server.md) | Plugins are off on a server | Proposed |
+| [1006](1006-a-server-refreshes-alerts-and-backs-up-on-its-own.md) | A server refreshes, alerts and backs up on its own | Proposed |
+| [1007](1007-one-image-two-ports.md) | One image, two ports | Proposed |
