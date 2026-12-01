@@ -9,10 +9,10 @@ use sq_core::fx::FxService;
 use sq_core::market::MarketDataService;
 use sq_core::prelude::*;
 use sq_core::storage::{HistoryNeed, Store};
-use tauri::AppHandle;
+use tauri::{AppHandle, Runtime};
 
-pub(super) fn run(
-    app: &AppHandle,
+pub(super) fn run<R: Runtime>(
+    app: &AppHandle<R>,
     access: &crate::state::DbAccess,
     setup: &sources::Setup,
     base: String,
@@ -118,8 +118,8 @@ pub(super) fn run(
 }
 
 /// The per-item half of a run, counting progress as it goes.
-struct Pass<'a> {
-    app: &'a AppHandle,
+struct Pass<'a, R: Runtime> {
+    app: &'a AppHandle<R>,
     store: &'a Store,
     need: &'a HistoryNeed,
     mode: RefreshMode,
@@ -129,7 +129,7 @@ struct Pass<'a> {
     out: Outcome,
 }
 
-impl Pass<'_> {
+impl<R: Runtime> Pass<'_, R> {
     fn cancel(mut self) -> Outcome {
         self.out.cancelled = true;
         self.out

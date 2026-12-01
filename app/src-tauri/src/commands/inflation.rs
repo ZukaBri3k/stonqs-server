@@ -8,7 +8,7 @@ use serde::Serialize;
 use sq_core::calc::{GrowthSeries, RealPerformance};
 use sq_core::inflation::{IndexLookup, regions};
 use sq_core::model::normalize_region;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Runtime, State};
 
 /// What the app knows about the portfolio's price index. Codes only: the region's name is
 /// written in the frontend, where the language is known.
@@ -46,7 +46,11 @@ pub fn inflation_status(state: State<AppState>) -> UiResult<InflationStatus> {
 /// Points the portfolio at a consumer-price region, or switches real returns off with `None`.
 /// The index of a region nobody has asked for yet is fetched in the background.
 #[tauri::command]
-pub fn inflation_region_set(app: AppHandle, state: State<AppState>, region: Option<String>) -> UiResult<()> {
+pub fn inflation_region_set<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    region: Option<String>,
+) -> UiResult<()> {
     let region = match region {
         Some(region) => {
             let region = normalize_region(&region);

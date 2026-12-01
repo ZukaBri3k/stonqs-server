@@ -4,7 +4,7 @@ use crate::error::{UiError, UiResult};
 use crate::state::AppState;
 use serde::{Deserialize, Serialize};
 use sq_core::prelude::*;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Runtime, State};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
@@ -158,7 +158,11 @@ fn scope_count(portfolio: &[String], group: &[String]) -> usize {
 
 /// Change the active scope and invalidate dependent queries.
 #[tauri::command]
-pub fn scope_set(app: AppHandle, state: State<AppState>, scope: DataScope) -> UiResult<DataScope> {
+pub fn scope_set<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    scope: DataScope,
+) -> UiResult<DataScope> {
     {
         let store = state.store()?;
         match (scope.kind, scope.id.as_deref()) {

@@ -18,7 +18,7 @@ use sq_core::model::{
 };
 use sq_core::prelude::*;
 use std::str::FromStr;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Runtime, State};
 
 #[tauri::command]
 pub fn allocation(
@@ -133,7 +133,11 @@ pub struct TaxonomyInput {
 }
 
 #[tauri::command]
-pub fn taxonomy_save(app: AppHandle, state: State<AppState>, input: TaxonomyInput) -> UiResult<Taxonomy> {
+pub fn taxonomy_save<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    input: TaxonomyInput,
+) -> UiResult<Taxonomy> {
     let name = require_text(&input.name, "taxonomy name")?;
     let store = state.store()?;
 
@@ -159,7 +163,7 @@ pub fn taxonomy_save(app: AppHandle, state: State<AppState>, input: TaxonomyInpu
 }
 
 #[tauri::command]
-pub fn taxonomy_delete(app: AppHandle, state: State<AppState>, id: String) -> UiResult<()> {
+pub fn taxonomy_delete<R: Runtime>(app: AppHandle<R>, state: State<AppState>, id: String) -> UiResult<()> {
     state.store()?.delete_taxonomy(&id)?;
     emit_changed(&app, "taxonomies")
 }
@@ -194,8 +198,8 @@ pub fn taxonomy_import_preview_path(
 }
 
 #[tauri::command]
-pub fn taxonomy_import_commit(
-    app: AppHandle,
+pub fn taxonomy_import_commit<R: Runtime>(
+    app: AppHandle<R>,
     state: State<AppState>,
     content: Vec<u8>,
     config: Option<TaxonomyCsvConfig>,
@@ -232,8 +236,8 @@ pub fn taxonomy_group_preview(
 }
 
 #[tauri::command]
-pub fn taxonomy_group_commit(
-    app: AppHandle,
+pub fn taxonomy_group_commit<R: Runtime>(
+    app: AppHandle<R>,
     state: State<AppState>,
     attribute_id: String,
     into: Option<String>,
@@ -278,8 +282,8 @@ fn plan_grouping(
 }
 
 #[tauri::command]
-pub fn taxonomy_import_commit_path(
-    app: AppHandle,
+pub fn taxonomy_import_commit_path<R: Runtime>(
+    app: AppHandle<R>,
     state: State<AppState>,
     path: String,
     config: Option<TaxonomyCsvConfig>,
@@ -325,8 +329,8 @@ pub struct TaxonomyNodeInput {
 }
 
 #[tauri::command]
-pub fn taxonomy_node_save(
-    app: AppHandle,
+pub fn taxonomy_node_save<R: Runtime>(
+    app: AppHandle<R>,
     state: State<AppState>,
     input: TaxonomyNodeInput,
 ) -> UiResult<TaxonomyNode> {
@@ -346,7 +350,11 @@ pub fn taxonomy_node_save(
 }
 
 #[tauri::command]
-pub fn taxonomy_node_delete(app: AppHandle, state: State<AppState>, id: String) -> UiResult<()> {
+pub fn taxonomy_node_delete<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    id: String,
+) -> UiResult<()> {
     state.store()?.delete_taxonomy_node(&id)?;
     emit_changed(&app, "taxonomies")
 }
@@ -359,8 +367,8 @@ pub struct ClassificationInput {
 }
 
 #[tauri::command]
-pub fn classification_save(
-    app: AppHandle,
+pub fn classification_save<R: Runtime>(
+    app: AppHandle<R>,
     state: State<AppState>,
     input: ClassificationInput,
 ) -> UiResult<()> {
@@ -384,8 +392,8 @@ pub fn classification_save(
 }
 
 #[tauri::command]
-pub fn classification_delete(
-    app: AppHandle,
+pub fn classification_delete<R: Runtime>(
+    app: AppHandle<R>,
     state: State<AppState>,
     subject_id: String,
     node_id: String,
@@ -400,8 +408,8 @@ pub fn classification_delete(
 }
 
 #[tauri::command]
-pub fn taxonomy_exclude(
-    app: AppHandle,
+pub fn taxonomy_exclude<R: Runtime>(
+    app: AppHandle<R>,
     state: State<AppState>,
     taxonomy_id: String,
     subject_id: String,
@@ -429,7 +437,11 @@ pub struct TargetInput {
 }
 
 #[tauri::command]
-pub fn target_save(app: AppHandle, state: State<AppState>, input: TargetInput) -> UiResult<AllocationTarget> {
+pub fn target_save<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    input: TargetInput,
+) -> UiResult<AllocationTarget> {
     let name = require_text(&input.name, "target name")?;
     let portfolio_id = state.portfolio()?.id.clone();
 
@@ -458,7 +470,7 @@ pub fn target_save(app: AppHandle, state: State<AppState>, input: TargetInput) -
 }
 
 #[tauri::command]
-pub fn target_delete(app: AppHandle, state: State<AppState>, id: String) -> UiResult<()> {
+pub fn target_delete<R: Runtime>(app: AppHandle<R>, state: State<AppState>, id: String) -> UiResult<()> {
     state.store()?.delete_target(&id)?;
     emit_changed(&app, "targets")
 }

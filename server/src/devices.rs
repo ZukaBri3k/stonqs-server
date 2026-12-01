@@ -3,8 +3,10 @@
 
 use crate::StartError;
 use crate::password::{Fingerprint, sha256_hex};
+use crate::session::Session;
 use base64::Engine;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -13,13 +15,19 @@ pub(crate) struct Device {
     pub id: String,
     /// What the client called itself; empty when it said nothing. Shown, never worded, here.
     pub name: String,
+    // Defaulted so a list written by an earlier build still loads; its devices sign in again.
+    #[serde(default)]
     token_digest: String,
+    #[serde(default)]
     password_fingerprint: String,
     pub created_at: String,
     /// The last used profile at login, then the device's own choice. `None` only if the registry
     /// could not be read at login; the device is then on whatever was last used.
     #[serde(default)]
     pub profile: Option<String>,
+    /// What is the device's own, per profile: each profile keeps its own filter, as on the desktop.
+    #[serde(default)]
+    sessions: BTreeMap<String, Session>,
 }
 
 /// Every device issued under the password the server runs with, and only those.
@@ -61,6 +69,7 @@ impl Devices {
             password_fingerprint: self.password.as_str().into(),
             created_at: chrono::Utc::now().to_rfc3339(),
             profile,
+            sessions: BTreeMap::new(),
         });
         self.save(&list)?;
         Ok(token)
@@ -75,6 +84,35 @@ impl Devices {
         let mut list = self.lock();
         if let Some(device) = list.iter_mut().find(|d| d.id == id) {
             device.profile = Some(profile.into());
+        }
+        self.save(&list)
+    }
+
+    /// Read fresh, under the profile's turn: a request may have changed it since this one began.
+    pub(crate) fn session(&self, id: &str, profile: &str) -> Session {
+        let list = self.lock();
+        let device = list.iter().find(|d| d.id == id);
+        device
+            .and_then(|d| d.sessions.get(profile))
+            .cloned()
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn set_session(&self, id: &str, profile: &str, session: Session) -> Result<(), StartError> {
+        let mut list = self.lock();
+        if let Some(device) = list.iter_mut().find(|d| d.id == id) {
+            device.sessions.insert(profile.into(), session);
+        }
+        self.save(&list)
+    }
+
+    /// An account or group one device deleted stops being any device's filter on that profile.
+    pub(crate) fn forget_scope(&self, profile: &str, scope_id: &str) -> Result<(), StartError> {
+        let mut list = self.lock();
+        for session in list.iter_mut().filter_map(|d| d.sessions.get_mut(profile)) {
+            if session.scope.as_ref().and_then(|s| s.id.as_deref()) == Some(scope_id) {
+                session.scope = None;
+            }
         }
         self.save(&list)
     }

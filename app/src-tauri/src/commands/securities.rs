@@ -6,7 +6,7 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use sq_core::prelude::*;
 use std::str::FromStr;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Runtime, State};
 
 #[derive(Debug, Serialize)]
 pub struct SecurityRow {
@@ -118,7 +118,11 @@ pub struct SecurityInput {
 }
 
 #[tauri::command]
-pub fn security_save(app: AppHandle, state: State<AppState>, input: SecurityInput) -> UiResult<Security> {
+pub fn security_save<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    input: SecurityInput,
+) -> UiResult<Security> {
     let symbol = require_text(&input.symbol, "ticker")?.to_uppercase();
     let name = require_text(&input.name, "name")?;
     let currency = require_currency(&input.currency)?;
@@ -168,7 +172,11 @@ pub fn security_save(app: AppHandle, state: State<AppState>, input: SecurityInpu
 
 /// Only instruments with no source: a per-instrument choice is never overwritten.
 #[tauri::command]
-pub fn securities_adopt_source(app: AppHandle, state: State<AppState>, source: String) -> UiResult<usize> {
+pub fn securities_adopt_source<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    source: String,
+) -> UiResult<usize> {
     let adopted = {
         let store = state.store()?;
         let mut adopted = 0;
@@ -193,7 +201,11 @@ pub fn securities_adopt_source(app: AppHandle, state: State<AppState>, source: S
 }
 
 #[tauri::command]
-pub async fn security_identify(app: AppHandle, state: State<'_, AppState>, id: String) -> UiResult<Security> {
+pub async fn security_identify<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+    id: String,
+) -> UiResult<Security> {
     let existing = state.store()?.get_security(&id)?;
 
     let queries: Vec<String> = [
@@ -246,7 +258,7 @@ pub async fn security_identify(app: AppHandle, state: State<'_, AppState>, id: S
 }
 
 #[tauri::command]
-pub fn security_delete(app: AppHandle, state: State<AppState>, id: String) -> UiResult<()> {
+pub fn security_delete<R: Runtime>(app: AppHandle<R>, state: State<AppState>, id: String) -> UiResult<()> {
     state.store()?.delete_security(&id)?;
     emit_changed(&app, "securities")
 }

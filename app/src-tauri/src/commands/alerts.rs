@@ -11,7 +11,7 @@ use sq_core::calc::{AlertStatus, alert_status, check_alert};
 use sq_core::prelude::*;
 use std::collections::{BTreeMap, HashMap};
 use std::str::FromStr;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Runtime, State};
 
 /// Crossings shown under each rule; the full log is `alert_crossings_list`.
 const LOG_PER_ALERT: usize = 5;
@@ -171,7 +171,11 @@ pub fn alerts_list(state: State<AppState>, security_id: Option<String>) -> UiRes
 }
 
 #[tauri::command]
-pub fn alert_save(app: AppHandle, state: State<AppState>, input: AlertInput) -> UiResult<SecurityAlert> {
+pub fn alert_save<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    input: AlertInput,
+) -> UiResult<SecurityAlert> {
     let today = today();
     let alert = {
         let store = state.store()?;
@@ -222,7 +226,7 @@ pub fn alert_save(app: AppHandle, state: State<AppState>, input: AlertInput) -> 
 }
 
 #[tauri::command]
-pub fn alert_delete(app: AppHandle, state: State<AppState>, id: String) -> UiResult<()> {
+pub fn alert_delete<R: Runtime>(app: AppHandle<R>, state: State<AppState>, id: String) -> UiResult<()> {
     state.store()?.delete_alert(&id)?;
     emit_changed(&app, "alerts")
 }
@@ -251,7 +255,10 @@ pub fn alerts_mark_seen(state: State<AppState>) -> UiResult<usize> {
 /// Checks every rule and hands over unannounced crossings, marked in the same call; the frontend
 /// words the notification (ADR-0023).
 #[tauri::command]
-pub fn alerts_take_notifications(app: AppHandle, state: State<AppState>) -> UiResult<Vec<CrossingRow>> {
+pub fn alerts_take_notifications<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+) -> UiResult<Vec<CrossingRow>> {
     let (logged, rows) = {
         let store = state.store()?;
         let logged = check_alerts(&store, today())?;
@@ -319,8 +326,8 @@ pub fn security_events_list(
 /// Writes the user's note. On a reported event only the note changes: its date and figures are
 /// the provider's.
 #[tauri::command]
-pub fn security_event_save(
-    app: AppHandle,
+pub fn security_event_save<R: Runtime>(
+    app: AppHandle<R>,
     state: State<AppState>,
     input: SecurityEventInput,
 ) -> UiResult<SecurityEvent> {
@@ -353,7 +360,11 @@ pub fn security_event_save(
 }
 
 #[tauri::command]
-pub fn security_event_delete(app: AppHandle, state: State<AppState>, id: String) -> UiResult<()> {
+pub fn security_event_delete<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    id: String,
+) -> UiResult<()> {
     state.store()?.delete_security_event(&id)?;
     emit_changed(&app, "alerts")
 }

@@ -8,7 +8,7 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use sq_core::calc::cash_balances;
 use sq_core::prelude::*;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Runtime, State};
 
 /// A balance for one currency held by an account.
 #[derive(Debug, Serialize)]
@@ -116,7 +116,11 @@ pub struct AccountInput {
 
 /// Create or update an account; new accounts are included in the portfolio.
 #[tauri::command]
-pub fn account_save(app: AppHandle, state: State<AppState>, input: AccountInput) -> UiResult<Account> {
+pub fn account_save<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    input: AccountInput,
+) -> UiResult<Account> {
     let name = require_text(&input.name, "account name")?;
     let currency = require_currency(&input.currency)?;
     let opened_at = input.opened_at.as_deref().map(super::parse_date).transpose()?;
@@ -172,7 +176,12 @@ pub fn account_save(app: AppHandle, state: State<AppState>, input: AccountInput)
 
 /// Delete an account, requiring confirmation when it has transactions.
 #[tauri::command]
-pub fn account_delete(app: AppHandle, state: State<AppState>, id: String, force: bool) -> UiResult<()> {
+pub fn account_delete<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    id: String,
+    force: bool,
+) -> UiResult<()> {
     {
         let store = state.store()?;
         let dependents = store.accounts_referencing(&id)?;
@@ -269,8 +278,8 @@ pub struct AccountGroupInput {
 }
 
 #[tauri::command]
-pub fn account_group_save(
-    app: AppHandle,
+pub fn account_group_save<R: Runtime>(
+    app: AppHandle<R>,
     state: State<AppState>,
     input: AccountGroupInput,
 ) -> UiResult<AccountGroup> {
@@ -290,7 +299,11 @@ pub fn account_group_save(
 }
 
 #[tauri::command]
-pub fn account_group_delete(app: AppHandle, state: State<AppState>, id: String) -> UiResult<()> {
+pub fn account_group_delete<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    id: String,
+) -> UiResult<()> {
     state.store()?.delete_account_group(&id)?;
 
     let stale = {

@@ -7,6 +7,7 @@ use crate::{Port, Server};
 use axum::extract::{ConnectInfo, DefaultBodyLimit, FromRequestParts, Path, State};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, StatusCode, header};
+use axum::response::sse::{Event as SseEvent, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Extension, Json, Router};
@@ -26,6 +27,7 @@ pub(crate) fn router(server: Arc<Server>, port: Port) -> Router {
         .route("/api/version", get(version))
         .route("/api/login", post(login))
         .route("/api/session", get(session))
+        .route("/api/events", get(events))
         .route("/api/{command}", post(command))
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
         // A portfolio is nobody's cache's business, a proxy's or the browser's.
@@ -99,8 +101,10 @@ async fn command(
     let args: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
     let runner = server.clone();
     let id = device.id.clone();
-    let outcome =
-        tokio::task::spawn_blocking(move || commands::run(&runner.hosts, &device, &name, &args)).await;
+    let outcome = tokio::task::spawn_blocking(move || {
+        commands::run(&runner.hosts, &runner.devices, &device, &name, args)
+    })
+    .await;
     match outcome {
         Ok(Outcome::Answer(Ok(value))) => Json(json!({ "ok": value })).into_response(),
         Ok(Outcome::Answer(Err(err))) => Json(json!({ "err": err })).into_response(),
@@ -111,6 +115,40 @@ async fn command(
         Ok(Outcome::Unknown) => StatusCode::NOT_FOUND.into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
     }
+}
+
+/// What the device's profile announces, for as long as the device listens (ADR-1003). A device
+/// that switches profile reloads, and so listens again to the new one.
+async fn events(State(server): State<Arc<Server>>, device: Device) -> Response {
+    let finder = server.clone();
+    let host = tokio::task::spawn_blocking(move || finder.hosts.for_device(&device)).await;
+    let Ok(Ok((_, host))) = host else {
+        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+    };
+    let listening = (host.subscribe(), server.stopping.subscribe());
+    let stream = futures_util::stream::unfold(listening, |(mut heard, mut stopping)| async move {
+        let event = tokio::select! {
+            event = heard.recv() => event,
+            _ = stopping.wait_for(|stopped| *stopped) => return None,
+        };
+        let sent = match event {
+            Ok(event) => vec![Ok::<_, std::convert::Infallible>(
+                SseEvent::default().event(event.name).data(event.payload),
+            )],
+            // What was missed is unknown: the device is told everything changed.
+            Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => crate::hosts::EVERYTHING
+                .map(|kind| {
+                    Ok(SseEvent::default()
+                        .event("data:changed")
+                        .data(json!({ "scope": kind }).to_string()))
+                })
+                .to_vec(),
+            Err(tokio::sync::broadcast::error::RecvError::Closed) => return None,
+        };
+        Some((sent, (heard, stopping)))
+    });
+    let stream = futures_util::StreamExt::flat_map(stream, futures_util::stream::iter);
+    Sse::new(stream).keep_alive(KeepAlive::default()).into_response()
 }
 
 /// A logged-in device: a bearer token (the desktop app) or the session cookie (the web).

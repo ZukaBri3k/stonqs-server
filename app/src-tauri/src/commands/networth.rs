@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use sq_core::calc::{AfterTax, NetWorth, NetWorthSeries};
 use sq_core::import::ValuesPreview;
 use sq_core::prelude::*;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Runtime, State};
 
 /// The reading, plus every asset the portfolio has. The two are not the same list: an asset with
 /// no valuation on or before the reading date is absent from the reading and still needs a row on
@@ -99,7 +99,11 @@ pub fn asset_values(state: State<AppState>, asset_id: String) -> UiResult<Vec<As
 }
 
 #[tauri::command]
-pub fn asset_save(app: AppHandle, state: State<AppState>, input: AssetInput) -> UiResult<Asset> {
+pub fn asset_save<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    input: AssetInput,
+) -> UiResult<Asset> {
     let asset = {
         let store = state.store()?;
         let portfolio = state.portfolio()?.clone();
@@ -133,14 +137,18 @@ pub fn asset_save(app: AppHandle, state: State<AppState>, input: AssetInput) -> 
 }
 
 #[tauri::command]
-pub fn asset_delete(app: AppHandle, state: State<AppState>, id: String) -> UiResult<()> {
+pub fn asset_delete<R: Runtime>(app: AppHandle<R>, state: State<AppState>, id: String) -> UiResult<()> {
     state.store()?.delete_asset(&id)?;
     emit_changed(&app, "assets")
 }
 
 /// Writes what a thing is worth on one day. The same day twice replaces that day's figure.
 #[tauri::command]
-pub fn asset_value_save(app: AppHandle, state: State<AppState>, input: AssetValueInput) -> UiResult<()> {
+pub fn asset_value_save<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    input: AssetValueInput,
+) -> UiResult<()> {
     {
         let store = state.store()?;
         // Reading it first turns a stale id into "not found" rather than a foreign-key failure.
@@ -156,8 +164,8 @@ pub fn asset_value_save(app: AppHandle, state: State<AppState>, input: AssetValu
 }
 
 #[tauri::command]
-pub fn asset_value_delete(
-    app: AppHandle,
+pub fn asset_value_delete<R: Runtime>(
+    app: AppHandle<R>,
     state: State<AppState>,
     asset_id: String,
     date: String,
@@ -255,8 +263,8 @@ pub fn asset_values_import_preview(state: State<AppState>, content: Vec<u8>) -> 
 /// Writes the same plan the preview showed, rebuilt here: what is written is decided by the file
 /// and the database, never by the screen.
 #[tauri::command]
-pub fn asset_values_import_commit(
-    app: AppHandle,
+pub fn asset_values_import_commit<R: Runtime>(
+    app: AppHandle<R>,
     state: State<AppState>,
     content: Vec<u8>,
 ) -> UiResult<usize> {
@@ -294,8 +302,8 @@ pub fn asset_values_import_preview_path(state: State<AppState>, path: String) ->
 }
 
 #[tauri::command]
-pub fn asset_values_import_commit_path(
-    app: AppHandle,
+pub fn asset_values_import_commit_path<R: Runtime>(
+    app: AppHandle<R>,
     state: State<AppState>,
     path: String,
 ) -> UiResult<usize> {

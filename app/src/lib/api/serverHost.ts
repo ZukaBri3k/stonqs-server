@@ -3,6 +3,7 @@
  * to `POST /api/<command>` on the page's own origin, carried by an `HttpOnly` cookie the page never
  * reads (ADR-1002). Loaded only behind that flag, before anything asks.
  */
+import { emit } from "@tauri-apps/api/event";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 
 /** What the page shows before the app: the app itself, a login, or a version to fix first. */
@@ -69,7 +70,23 @@ export async function connectServerHost(): Promise<ServerStart> {
     },
     { shouldMockEvents: true },
   );
+  hearServer();
   return start;
+}
+
+/** The events a window listens to (`events.ts`), as the server pushes them for this device's profile. */
+const PUSHED = ["data:changed", "market:progress"];
+
+/** Another device's write reaches this page the way the desktop host's own event would (ADR-1003). */
+function hearServer(): void {
+  // eslint-disable-next-line lingui/no-unlocalized-strings -- a path on the server, not text
+  const source = new EventSource("/api/events");
+  for (const name of PUSHED) {
+    source.addEventListener(
+      name,
+      (message) => void emit(name, JSON.parse((message as MessageEvent<string>).data)),
+    );
+  }
 }
 
 /** How a sign-in went; the gate words each one. */

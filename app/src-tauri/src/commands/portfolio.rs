@@ -3,7 +3,7 @@ use crate::events::emit_changed;
 use crate::state::AppState;
 use serde::Deserialize;
 use sq_core::prelude::*;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Runtime, State};
 
 #[tauri::command]
 pub fn portfolio_get(state: State<AppState>) -> UiResult<Portfolio> {
@@ -19,7 +19,11 @@ pub struct PortfolioInput {
 }
 
 #[tauri::command]
-pub fn portfolio_save(app: AppHandle, state: State<AppState>, input: PortfolioInput) -> UiResult<Portfolio> {
+pub fn portfolio_save<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    input: PortfolioInput,
+) -> UiResult<Portfolio> {
     let name = require_text(&input.name, "portfolio name")?;
     let base_currency = require_currency(&input.base_currency)?;
 
@@ -50,7 +54,11 @@ pub struct SetupInput {
 }
 
 #[tauri::command]
-pub fn setup_portfolio(app: AppHandle, state: State<AppState>, input: SetupInput) -> UiResult<Portfolio> {
+pub fn setup_portfolio<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    input: SetupInput,
+) -> UiResult<Portfolio> {
     let portfolio_name = require_text(&input.portfolio_name, "portfolio name")?;
     let base_currency = require_currency(&input.base_currency)?;
     let account_name = require_text(&input.account_name, "account name")?;

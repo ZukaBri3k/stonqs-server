@@ -8,7 +8,7 @@ use sq_core::import::{
     build_attribute_preview, commit_attributes, detect_attribute_config, parse_csv,
 };
 use sq_core::prelude::*;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Runtime, State};
 
 #[tauri::command]
 pub fn attribute_defs_list(state: State<AppState>) -> UiResult<Vec<SecurityAttributeDef>> {
@@ -26,8 +26,8 @@ pub struct AttributeDefInput {
 
 /// The kind is fixed once the attribute exists (ADR-0031); name, unit and order stay editable.
 #[tauri::command]
-pub fn attribute_def_save(
-    app: AppHandle,
+pub fn attribute_def_save<R: Runtime>(
+    app: AppHandle<R>,
     state: State<AppState>,
     input: AttributeDefInput,
 ) -> UiResult<SecurityAttributeDef> {
@@ -51,7 +51,11 @@ pub fn attribute_def_save(
 }
 
 #[tauri::command]
-pub fn attribute_def_delete(app: AppHandle, state: State<AppState>, id: String) -> UiResult<()> {
+pub fn attribute_def_delete<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    id: String,
+) -> UiResult<()> {
     state.store()?.delete_attribute_def(&id)?;
     emit_changed(&app, "securities")
 }
@@ -88,8 +92,8 @@ pub fn attributes_import_preview_path(
 /// Writes the same plan the preview showed. The preview is rebuilt here rather than sent back
 /// by the frontend: what is written is decided by the file and the database, never by the UI.
 #[tauri::command]
-pub fn attributes_import_commit(
-    app: AppHandle,
+pub fn attributes_import_commit<R: Runtime>(
+    app: AppHandle<R>,
     state: State<AppState>,
     content: Vec<u8>,
     config: Option<AttributeCsvConfig>,
@@ -112,8 +116,8 @@ pub fn attributes_import_commit(
 }
 
 #[tauri::command]
-pub fn attributes_import_commit_path(
-    app: AppHandle,
+pub fn attributes_import_commit_path<R: Runtime>(
+    app: AppHandle<R>,
     state: State<AppState>,
     path: String,
     config: Option<AttributeCsvConfig>,

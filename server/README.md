@@ -4,8 +4,10 @@ The self-hosted server of this fork: the Stonqs host's own command functions ans
 so one portfolio is reachable from a phone's browser and from several computers. The design is in
 [ADR-1001 to ADR-1007](../docs/decisions/README.md#self-hosted-server-this-fork).
 
-**Step 1 of 5 (read-only).** A device can sign in, choose a profile and read every screen.
-Writes, imports, locking and plugins answer an error until their steps land.
+**Step 2 of 5.** A device can sign in, choose a profile, read every screen and write: accounts,
+transactions, instruments, alerts, allocations, plans, goals, net worth, watchlists, settings,
+the quote refresh and instrument search. Every other device on the profile hears of it live.
+Imports and files, locking, the assistant and plugins answer an error until their steps land.
 
 ## Run
 
@@ -46,9 +48,20 @@ it) and the salt a plain password is hashed with. Changing the password signs ev
   web port. Five attempts per address per minute, counted before the check (a right one resets
   them), then `429`. Behind a proxy every request shares the proxy's address.
 - `GET /api/session` — the signed-in device and the profile it is on.
+- `GET /api/events` — Server-Sent Events: `data:changed` and `market:progress` from any device's
+  command on this device's profile, as the desktop host emits them to its window, plus
+  `data:changed {"scope":"settings"}` when settings, boards, periods or sources change. A device
+  that fell behind is sent every kind, and refetches everything.
 - `POST /api/<command>` — the host's command with its camelCase arguments, answered `{ ok }` or
   `{ err }` as Tauri's IPC would. The commands come from the browser host's table
   (`app/src-tauri/examples/browser_host/routes.rs`), which upstream keeps current.
 
 Each profile any device is on gets one host (`AppState`) of its own, opened once and kept; each
-device stays on the profile it chose.
+device stays on the profile it chose. A host runs one command at a time: before each, the
+device's own account filter, theme and language for that profile are put in place, and after it
+they are read back and kept beside the device, never in the profile's shared settings. Instrument
+lookups wait on the network and need none of that, so they run beside the queue.
+
+Known limits: the first device to ask takes the alert notifications (`alerts_take_notifications`);
+a custom quote source makes the server itself fetch the address it is given; a long write on a
+profile holds the other devices' commands on that profile until it ends.

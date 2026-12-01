@@ -10,7 +10,7 @@ use sq_core::calc::{
 use sq_core::import::canonical_to_file;
 use sq_core::prelude::*;
 use std::str::FromStr;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager, Runtime, State};
 
 /// One row of the list: the ledger's own shape, shared with a plugin's `transactions` read.
 pub type TransactionRow = JournalRow;
@@ -49,8 +49,8 @@ pub fn transactions_export(state: State<AppState>, filter: TransactionFilter) ->
 
 /// `format` names a plugin writer (ADR-0080); absent saves the document itself. Off the main thread.
 #[tauri::command]
-pub async fn transactions_export_save(
-    app: AppHandle,
+pub async fn transactions_export_save<R: Runtime>(
+    app: AppHandle<R>,
     filter: TransactionFilter,
     path: String,
     format: Option<String>,
@@ -202,8 +202,8 @@ pub(crate) fn from_input(input: TransactionInput) -> UiResult<Transaction> {
 }
 
 #[tauri::command]
-pub fn transaction_save(
-    app: AppHandle,
+pub fn transaction_save<R: Runtime>(
+    app: AppHandle<R>,
     state: State<AppState>,
     input: TransactionInput,
 ) -> UiResult<Transaction> {
@@ -269,13 +269,17 @@ pub fn transfer_suggestions(state: State<AppState>) -> UiResult<Vec<TransferSugg
 /// Confirms one suggestion: the two operations become the two legs of one move, and stop
 /// counting as money entering and leaving the portfolio.
 #[tauri::command]
-pub fn transfer_link(app: AppHandle, state: State<AppState>, ids: Vec<String>) -> UiResult<()> {
+pub fn transfer_link<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<AppState>,
+    ids: Vec<String>,
+) -> UiResult<()> {
     state.store()?.link_transactions(&ids)?;
     emit_changed(&app, "transactions")
 }
 
 #[tauri::command]
-pub fn transaction_delete(app: AppHandle, state: State<AppState>, id: String) -> UiResult<()> {
+pub fn transaction_delete<R: Runtime>(app: AppHandle<R>, state: State<AppState>, id: String) -> UiResult<()> {
     state.store()?.delete_transaction(&id)?;
     emit_changed(&app, "transactions")
 }

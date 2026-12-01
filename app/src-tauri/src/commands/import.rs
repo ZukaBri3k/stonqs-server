@@ -11,7 +11,7 @@ use sq_core::import::{
     PriceMapping, RowOverride, is_canonical, is_flex, parse_file,
 };
 use sq_core::storage::Store;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager, Runtime, State};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct LoadedFile {
@@ -58,8 +58,8 @@ pub struct ImportPreviewData {
 #[tauri::command]
 /// `unlock` answers a `file_protected` error from an earlier attempt: the password, for the reader
 /// that asked for it.
-pub async fn import_load(
-    app: AppHandle,
+pub async fn import_load<R: Runtime>(
+    app: AppHandle<R>,
     name: String,
     content: Vec<u8>,
     unlock: Option<Unlock>,
@@ -121,8 +121,8 @@ fn load(
 }
 
 #[tauri::command]
-pub async fn import_load_path(
-    app: AppHandle,
+pub async fn import_load_path<R: Runtime>(
+    app: AppHandle<R>,
     path: String,
     unlock: Option<Unlock>,
 ) -> UiResult<ImportPreviewData> {
@@ -162,8 +162,8 @@ pub fn import_clear(state: State<AppState>) -> UiResult<()> {
 /// Off the main thread like the load: a preview is asked again on every change of the layout,
 /// and a file of tens of thousands of rows is a wait the window must stay alive through.
 #[tauri::command]
-pub async fn import_preview(
-    app: AppHandle,
+pub async fn import_preview<R: Runtime>(
+    app: AppHandle<R>,
     config: ParseConfig,
     mapping: Option<ImportMapping>,
     overrides: Vec<RowOverride>,
@@ -203,8 +203,8 @@ fn service<'a>(store: &'a Store, state: &State<AppState>) -> UiResult<ImportServ
 
 /// Off the main thread too: the commit previews the file again before writing it.
 #[tauri::command]
-pub async fn import_commit(
-    app: AppHandle,
+pub async fn import_commit<R: Runtime>(
+    app: AppHandle<R>,
     config: ParseConfig,
     mapping: Option<ImportMapping>,
     overrides: Vec<RowOverride>,
@@ -217,8 +217,8 @@ pub async fn import_commit(
     .await
 }
 
-fn commit(
-    app: &AppHandle,
+fn commit<R: Runtime>(
+    app: &AppHandle<R>,
     state: State<AppState>,
     config: ParseConfig,
     mapping: Option<ImportMapping>,
@@ -276,8 +276,8 @@ pub fn import_prices_preview(
 }
 
 #[tauri::command]
-pub fn import_prices_commit(
-    app: AppHandle,
+pub fn import_prices_commit<R: Runtime>(
+    app: AppHandle<R>,
     state: State<AppState>,
     config: ParseConfig,
     mapping: Option<PriceMapping>,

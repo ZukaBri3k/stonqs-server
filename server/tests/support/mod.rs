@@ -42,6 +42,13 @@ pub fn start(data: &Path) -> Running {
     sq_server::start(config(data, PASSWORD, None)).unwrap()
 }
 
+/// A client signed in on the server's API port.
+pub fn logged_in(server: &Running) -> Client {
+    let mut client = Client::to(server.api_addr());
+    assert_eq!(client.login(PASSWORD).status, 200);
+    client
+}
+
 pub struct Client {
     agent: ureq::Agent,
     base: String,
@@ -118,6 +125,34 @@ impl Client {
             request = request.header("authorization", format!("Bearer {token}"));
         }
         request.send(body).ok().map(|r| r.status().as_u16())
+    }
+
+    /// Every `event:` line and its `data:` line from `/api/events`, as `"<event> <data>"`, read on a
+    /// thread of its own; the stream ends when the server or the test does.
+    pub fn events(&self) -> std::sync::mpsc::Receiver<String> {
+        let mut request = self.agent.get(format!("{}/api/events", self.base));
+        if let Some(token) = &self.token {
+            request = request.header("authorization", format!("Bearer {token}"));
+        }
+        let (send, receive) = std::sync::mpsc::channel();
+        let response = request.call().expect("the event stream opens");
+        assert_eq!(response.status().as_u16(), 200);
+        std::thread::spawn(move || {
+            use std::io::BufRead;
+            let mut body = response.into_body();
+            let mut event = String::new();
+            for line in std::io::BufReader::new(body.as_reader()).lines() {
+                let Ok(line) = line else { return };
+                if let Some(name) = line.strip_prefix("event: ") {
+                    event = name.to_string();
+                } else if let Some(data) = line.strip_prefix("data: ")
+                    && send.send(format!("{event} {data}")).is_err()
+                {
+                    return;
+                }
+            }
+        });
+        receive
     }
 
     /// Logs in on whichever port this client talks to and keeps what that port hands back.
